@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:toggle-ex-displays}",
+            "name": "Debug toggle-ex-displays",
+            "target": "toggle-ex-displays",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug toggle-ex-displays"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:toggle-ex-displays}",
+            "name": "Release toggle-ex-displays",
+            "target": "toggle-ex-displays",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release toggle-ex-displays"
+        }
+    ]
+}
