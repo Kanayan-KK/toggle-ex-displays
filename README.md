@@ -26,7 +26,7 @@ flowchart TD
 無効化の安全条件は次のとおりです。条件を1つでも満たさない場合、toggle-ex-displays は何も操作しません。
 
 | 条件 | 確認方法 |
-|---|---|
+| --- | --- |
 | 蓋が開いている | IOKit の `AppleClamshellState` を取得する。取得できない場合も拒否する |
 | 内蔵ディスプレイが有効である | ディスプレイ一覧で内蔵ディスプレイの状態を確認する |
 | メインディスプレイが内蔵ディスプレイである | 外部ディスプレイがメインの場合は拒否する |
@@ -38,11 +38,41 @@ flowchart TD
 
 - Apple Silicon の MacBook
 - macOS 14 以降（動作確認済みは macOS 26.7.3 のみ）
-- Xcode Command Line Tools（`xcode-select --install` で無料で導入できます）
 
 ## インストール
 
+ターミナルで、次のコマンドを実行します。
+
 ```sh
+repo=https://raw.githubusercontent.com/Kanayan-KK/toggle-ex-displays/main
+curl -fsSL "$repo/install.sh" | bash
+```
+
+```mermaid
+flowchart LR
+    A["install.sh"] -->|ダウンロード| B["GitHub の Releases の<br>組み立て済みのアプリ"]
+    B -->|入れる| C["~/Applications/<br>toggle-ex-displays.app"]
+```
+
+更新するときも、同じコマンドを実行します。
+
+### Apple の正式な署名について
+
+toggle-ex-displays.app には、Apple の正式な署名がありません。作者が Apple の開発者登録をしていないためです。
+
+| 影響 | 内容 |
+| --- | --- |
+| Apple の確認 | Apple は、このアプリに悪意のある処理がないかを確認していません |
+| ブラウザーで zip を取得した場合 | 「開発元を確認できません」と表示されます。システム設定で「このまま開く」を押します |
+
+不安な場合は、次の「ソースから組み立てる」の手順で、自分で組み立ててください。
+
+### ソースから組み立てる
+
+ソースから組み立てるには、Xcode Command Line Tools（`xcode-select --install` で無料で導入できます）が必要です。
+
+```sh
+git clone https://github.com/Kanayan-KK/toggle-ex-displays.git
 cd toggle-ex-displays
 ./scripts/build-app.sh
 cp -R build/toggle-ex-displays.app ~/Applications/
@@ -61,7 +91,7 @@ iconutil -c icns build/AppIcon.iconset -o Resources/AppIcon.icns
 ## 使い方
 
 | 起動方法 | 手順 |
-|---|---|
+| --- | --- |
 | Finder | `~/Applications/toggle-ex-displays.app` をダブルクリックする |
 | Spotlight | 「toggle-ex-displays」と入力して起動する |
 | Dock | `toggle-ex-displays.app` を Dock にドラッグし、クリックする |
@@ -82,13 +112,13 @@ tail -n 20 ~/Library/Logs/toggle-ex-displays.log
 ```
 
 | 引数 | 動作 |
-|---|---|
+| --- | --- |
 | なし | 外部ディスプレイの有効・無効を切り替える |
 | `--status` | 全ディスプレイの名前、内蔵・外部の区別、ID（識別番号）、識別情報、状態、メインかどうか、解像度を表示する |
 | `--dry-run` | ディスプレイを操作せず、対象と予定する操作を表示する |
 
 | 終了コード | 意味 |
-|---|---|
+| --- | --- |
 | 0 | 成功 |
 | 1 | 操作に失敗した |
 | 2 | 安全条件を満たさないため拒否した |
@@ -98,7 +128,7 @@ tail -n 20 ~/Library/Logs/toggle-ex-displays.log
 ## 保存するファイル
 
 | ファイル | 内容 |
-|---|---|
+| --- | --- |
 | `~/.config/toggle-ex-displays/state.json` | 無効化する直前の外部ディスプレイの識別情報、配置、解像度。再有効化に成功すると削除する |
 | `~/Library/Logs/toggle-ex-displays.log` | 実行結果、拒否の理由、失敗時の手動復旧手順 |
 
@@ -109,7 +139,8 @@ swift build
 ./scripts/test.sh
 ```
 
-`scripts/test.sh` は、Command Line Tools だけの環境で `swift test` がテスト用フレームワーク（Swift Testing）を見つけられない問題を補います。Xcode を使う環境では `swift test` と同じ動作をします。
+`scripts/test.sh` は、Command Line Tools だけの環境で `swift test` がテスト用フレームワーク（Swift Testing）を見つけられない問題を補います。
+Xcode を使う環境では `swift test` と同じ動作をします。
 
 ```text
 Sources/
@@ -122,25 +153,38 @@ docs/
   manual-test.md   実機テスト手順
 ```
 
+## 配布
+
+作者が新しい版を配るときは、配布用の zip を作り、GitHub の Releases に置きます。
+
+```sh
+./scripts/build-app.sh release
+gh release create v1.0.0 build/toggle-ex-displays.zip
+```
+
+`install.sh` は、最新の Releases の `toggle-ex-displays.zip` を取得します。
+
 ## 技術的な制約
 
 ### 非公開APIへの依存
 
-公開API（CoreGraphics）で可能な操作は、配置の変更とミラーリングだけです。外部ディスプレイをディスプレイ構成から外すため、toggle-ex-displays は SkyLight の非公開APIを使います。
+公開API（CoreGraphics）で可能な操作は、配置の変更とミラーリングだけです。
+外部ディスプレイをディスプレイ構成から外すため、toggle-ex-displays は SkyLight の非公開APIを使います。
 
 | 関数 | 用途 |
-|---|---|
+| --- | --- |
 | `CGSConfigureDisplayEnabled(CGDisplayConfigRef, CGDirectDisplayID, bool) -> CGError` | ディスプレイの有効・無効を切り替える |
 | `CGSGetDisplayList(uint32_t, CGDirectDisplayID *, uint32_t *) -> CGError` | 無効化中を含む全ディスプレイを取得する |
 
-- toggle-ex-displays は起動時に `dlopen` と `dlsym` で両方の関数の存在を確認します。どちらかが見つからない場合、toggle-ex-displays は何も操作せずに終了コード3で終了します。
+- toggle-ex-displays は起動時に `dlopen` と `dlsym` で両方の関数の存在を確認します。
+  どちらかが見つからない場合、toggle-ex-displays は何も操作せずに終了コード3で終了します。
 - 関数の引数の型は、参考にした3件のOSS（displayplacer、aspace、MacDisplay）の宣言と一致させました。
 - macOS の更新によって、関数が削除されたり動作が変わったりする可能性があります。Apple はこれらの関数の動作を保証していません。
 
 ### 公開APIで取得・変更できる情報
 
 | API | 取得・変更できる情報 | 無効化中のディスプレイ |
-|---|---|---|
+| --- | --- | --- |
 | `CGGetOnlineDisplayList` | 接続中のディスプレイ一覧 | 一覧から消える |
 | `CGGetActiveDisplayList` | 描画に使われているディスプレイ一覧 | 一覧から消える |
 | `CGDisplayIsBuiltin` | 内蔵ディスプレイかどうか | 取得できる |
@@ -156,7 +200,7 @@ docs/
 ### 状態の変化への対応
 
 | 状態の変化 | toggle-ex-displays の動作 |
-|---|---|
+| --- | --- |
 | 再起動・ログアウト | 外部ディスプレイが自動的に有効に戻る。次の実行では有効な外部ディスプレイを無効化する |
 | スリープからの復帰 | 実行のたびに状態を取得し直すため、復帰後の実際の状態に合わせて操作を決める |
 | ケーブルの再接続 | ディスプレイIDが変わっても、識別情報（製造元・機種・シリアル番号）が一意に一致すれば同じディスプレイとして扱う |
@@ -165,10 +209,11 @@ docs/
 
 ### 実機での検証結果
 
-検証環境は、MacBook Pro（Apple Silicon）、macOS 26.7.3、内蔵ディスプレイ1台、外部ディスプレイ2台（JAPANNEXT MNT 縦向き 1440x2560、XV270K V4 2560x1440）です。
+検証環境は、MacBook Pro（Apple Silicon）、macOS 26.7.3、内蔵ディスプレイ1台、
+外部ディスプレイ2台（JAPANNEXT MNT 縦向き 1440x2560、XV270K V4 2560x1440）です。
 
 | テスト | 結果 |
-|---|---|
+| --- | --- |
 | T0 確認だけ | 3台を正しく取得し、外部2台を無効化の対象として選んだ |
 | T1 無効化 | 外部2台が約1秒で無効化された。無効化中もディスプレイIDと識別情報は変わらなかった |
 | T2 再有効化 | 外部2台が約2秒で再有効化され、縦向きを含む解像度と配置が無効化前に戻った |
@@ -200,7 +245,7 @@ toggle-ex-displays は、再有効化に失敗するとディスプレイを探�
 toggle-ex-displays は次のOSSの実装方式と制限事項を参考にしました。toggle-ex-displays はこれらのコードを流用していません。
 
 | OSS | ライセンス | 参考にした点 |
-|---|---|---|
+| --- | --- | --- |
 | [jakehilborn/displayplacer](https://github.com/jakehilborn/displayplacer) | MIT | 非公開APIの関数宣言 |
 | [asumaran/aspace](https://github.com/asumaran/aspace) | MIT | 非公開APIの関数宣言 |
 | [jjongkwann/MacDisplay](https://github.com/jjongkwann/MacDisplay) | MIT | 無効化中のディスプレイの再列挙、再有効化前のID再取得、実体のない登録の判定 |
