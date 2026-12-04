@@ -56,14 +56,21 @@ flowchart LR
 
 更新するときも、同じコマンドを実行します。
 
+`install.sh` が行う操作は、次の3つだけです。実行前に内容を確認したい場合は、[install.sh](install.sh) を読んでください。
+
+1. Apple Silicon の Mac であることを確認する。
+2. Releases から `toggle-ex-displays.zip` をダウンロードして展開する。
+3. `~/Applications/toggle-ex-displays.app` を置き換える。
+
 ### Apple の正式な署名について
 
-toggle-ex-displays.app には、Apple の正式な署名がありません。作者が Apple の開発者登録をしていないためです。
+toggle-ex-displays.app には、Apple の開発者証明書による署名と、Apple の公証（Apple による事前の確認）がありません。
+作者が Apple の開発者登録をしていないためです。
 
 | 影響 | 内容 |
 | --- | --- |
 | Apple の確認 | Apple は、このアプリに悪意のある処理がないかを確認していません |
-| ブラウザーで zip を取得した場合 | 「開発元を確認できません」と表示されます。システム設定で「このまま開く」を押します |
+| ブラウザーで zip を取得した場合 | 「開発元を確認できません」と表示されます。システム設定の「プライバシーとセキュリティ」で「このまま開く」を押します |
 
 不安な場合は、次の「ソースから組み立てる」の手順で、自分で組み立ててください。
 
@@ -132,6 +139,16 @@ tail -n 20 ~/Library/Logs/toggle-ex-displays.log
 | `~/.config/toggle-ex-displays/state.json` | 無効化する直前の外部ディスプレイの識別情報、配置、解像度。再有効化に成功すると削除する |
 | `~/Library/Logs/toggle-ex-displays.log` | 実行結果、拒否の理由、失敗時の手動復旧手順 |
 
+## アンインストール
+
+アプリと保存したファイルを削除するには、次のコマンドを実行します。
+
+```sh
+rm -rf ~/Applications/toggle-ex-displays.app
+rm -rf ~/.config/toggle-ex-displays
+rm -f ~/Library/Logs/toggle-ex-displays.log
+```
+
 ## 開発
 
 ```sh
@@ -195,7 +212,7 @@ gh release create v1.0.0 build/toggle-ex-displays.zip
 ### 無効化の持続範囲
 
 無効化はセッション限り（`kCGConfigureForSession`）です。ログアウトまたは再起動をすると、外部ディスプレイは自動的に有効に戻ります。
-この設計により、どのような失敗が起きても、再起動で必ず3画面に戻せます（`docs/adr/0001-private-api-session-scoped-disable.md`）。
+この設計により、どのような失敗が起きても、再起動で必ずすべてのディスプレイを有効に戻せます（`docs/adr/0001-private-api-session-scoped-disable.md`）。
 
 ### 状態の変化への対応
 
